@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Assets in the sidebar — proto</title>
+<style>
+  :root {
+    --bg:            #0a0e14;
+    --panel:         #0d1219;
+    --divider:       #1c2430;
+    --text:          #e8ecf2;
+    --text-strong:   #f5f7fa;
+    --muted:         #8792a3;
+    --muted-2:       #667085;
+    --accent:        #6b7cff;
+    --accent-soft:   rgba(107,124,255,0.14);
+    --sel-bg:        #171e29;
+    --card-border:   #262f3d;
+    --alpha-bg:      #e2b483;
+    --alpha-text:    #2a1c0c;
+    --ver-bg:        #1a2230;
+    --ver-border:    #2c3646;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html,body { height: 100%; }
+  body {
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ---------- sidebar ---------- */
+  .nav {
+    width: 250px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--divider);
+    padding: 14px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .ws {
+    display:flex; align-items:center; gap:10px; padding: 6px 10px 14px;
+    border-bottom: 1px solid var(--divider); margin-bottom: 10px;
+  }
+  .ws .logo {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: linear-gradient(135deg,#6b7cff,#4d5cd6);
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; color:#fff;
+  }
+  .ws .name { font-size: 13.5px; font-weight: 650; color: var(--text-strong); line-height:1.1; }
+  .ws .sub  { font-size: 11px; color: var(--muted-2); }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 11px; border-radius: 9px;
+    color: var(--text); font-size: 14px; cursor: pointer;
+    position: relative; user-select: none;
+  }
+  .nav-item:hover { background: #131a24; }
+  .nav-item.active { background: var(--sel-bg); font-weight: 600; }
+  .nav-item.active .ico { color: var(--text-strong); }
+  .nav-item .ico { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+  .nav-item .grow { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .section-label {
+    font-size: 10.5px; letter-spacing: 0.13em; color: var(--muted-2);
+    font-weight: 700; padding: 15px 12px 7px;
+  }
+  .rule { height:1px; background: var(--divider); margin: 8px 6px; }
+
+  .vpill {
+    font-size: 10.5px; color:#9aa6b6; background: var(--ver-bg);
+    border:1px solid var(--ver-border); border-radius: 5px; padding: 1px 6px;
+  }
+  .alpha {
+    font-size: 9.5px; background: var(--alpha-bg); color: var(--alpha-text);
+    font-weight: 700; border-radius: 4px; padding: 1px 5px; letter-spacing: 0.03em;
+  }
+  .caret {
+    width: 16px; height: 16px; color: var(--muted-2); border-radius: 5px; padding: 1px;
+    flex-shrink: 0;
+  }
+  .caret:hover { background:#222c3a; color:#c3cbff; }
+
+  .spacer { flex: 1; min-height: 12px; }
+  .foot { display:flex; align-items:center; gap:10px; padding: 6px; }
+  .code-btn {
+    width: 32px; height: 32px; border-radius: 8px; background:#161d27;
+    display:flex; align-items:center; justify-content:center; color: var(--muted); position: relative;
+  }
+  .code-btn::after {
+    content:""; position:absolute; top:-3px; right:-3px; width:10px; height:10px;
+    border-radius:50%; background: var(--accent); border:2px solid var(--panel);
+  }
+  .code-btn svg, .collapse svg { width:17px; height:17px; }
+  .collapse { display:flex; align-items:center; gap:10px; color: var(--muted); font-size:13.5px; cursor:pointer; }
+
+  /* ---------- version popout ---------- */
+  .popout {
+    position: fixed; width: 216px; background: #131a24;
+    border: 1px solid #2b3542; border-radius: 10px; padding: 6px;
+    box-shadow: 0 16px 44px rgba(0,0,0,0.6); z-index: 50; display: none;
+  }
+  .popout.open { display: block; }
+  .popout .ph { font-size: 10px; letter-spacing: 0.11em; color: var(--muted-2); padding: 6px 8px 5px; text-transform: uppercase; }
+  .vrow { display:flex; align-items:center; gap:9px; padding: 7px 8px; border-radius: 7px; font-size: 12.5px; color: var(--text); cursor:pointer; }
+  .vrow:hover { background:#1a2230; }
+  .vrow.cur { background: var(--accent-soft); color:#c3cbff; }
+  .vrow .dt { margin-left:auto; font-size: 11px; color: var(--muted-2); }
+  .vrow.new { color:#aeb8ff; border-top:1px solid var(--divider); border-radius:0; margin-top:4px; padding-top:9px; }
+  .dot { width:6px; height:6px; border-radius:50%; background:#6b7cff; flex-shrink:0; }
+  .dot.mut { background:#3a4556; }
+
+  /* ---------- main ---------- */
+  .main { flex: 1; overflow-y: auto; }
+  .topbar {
+    height: 52px; border-bottom: 1px solid var(--divider); display:flex; align-items:center;
+    padding: 0 26px; gap: 12px; color: var(--muted-2); font-size: 12.5px; letter-spacing:0.04em;
+    position: sticky; top:0; background: var(--bg); z-index: 5;
+  }
+  .content { padding: 30px 40px 60px; max-width: 900px; }
+  .doc-head { display:flex; align-items:center; gap:14px; }
+  .doc-head .hico { width:30px; height:30px; color:#aeb8ff; }
+  .doc-head h1 { font-size: 28px; color: var(--text-strong); font-weight: 700; }
+  .verbox {
+    display:flex; align-items:center; gap:7px; margin-left:auto; cursor:pointer;
+    background:var(--ver-bg); border:1px solid var(--ver-border);
+    border-radius:8px; padding:6px 11px; font-size:13px; color:#b7c0cf;
+  }
+  .verbox:hover { border-color:#3b475a; }
+  .verbox svg { width:14px; height:14px; }
+  .meta { color: var(--muted); font-size: 13.5px; margin: 12px 0 26px; }
+  .skl { height: 12px; border-radius: 6px; background: #141b25; margin: 12px 0; }
+  .skl.t { height: 16px; width: 40%; background:#1c2632; margin-top: 26px; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:10px; margin-top: 6px; }
+  .chip {
+    display:flex; align-items:center; gap:9px; border:1px solid var(--card-border);
+    border-radius: 999px; padding: 8px 14px; font-size: 13.5px; color: var(--text);
+  }
+  .chip .av { width:22px; height:22px; border-radius:50%; background:#2b3546; display:flex;align-items:center;justify-content:center; font-size:11px; color:#c3cbff; font-weight:700;}
+  .events { border-left: 2px solid var(--divider); margin: 6px 0 0 6px; padding-left: 18px; }
+  .ev { position:relative; padding: 10px 0; }
+  .ev::before { content:""; position:absolute; left:-24px; top:15px; width:9px; height:9px; border-radius:50%; background:#6b7cff; box-shadow:0 0 0 3px var(--bg);}
+  .ev .d { font-size: 11.5px; color: var(--muted-2); letter-spacing:0.04em; }
+  .ev .h { font-size: 14.5px; color: var(--text-strong); margin-top: 2px; }
+  .mapbox {
+    height: 300px; border-radius: 14px; border:1px solid var(--card-border);
+    background:
+      radial-gradient(circle at 30% 40%, rgba(107,124,255,0.35), transparent 22%),
+      radial-gradient(circle at 62% 66%, rgba(226,180,131,0.30), transparent 18%),
+      radial-gradient(circle at 78% 30%, rgba(107,124,255,0.25), transparent 16%),
+      linear-gradient(180deg,#0e1620,#0b1017);
+    position: relative; overflow: hidden;
+  }
+  .mapbox::after{ content:""; position:absolute; inset:0;
+    background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg,#ffffff08 1px, transparent 1px);
+    background-size: 42px 42px; }
+  .callout {
+    margin-top: 26px; border:1px solid var(--card-border); border-left:3px solid var(--accent);
+    border-radius: 10px; padding: 16px 18px; background:#0e141d;
+  }
+  .callout .k { font-size:11px; letter-spacing:0.1em; color:#9fb0ff; text-transform:uppercase; font-weight:700; }
+  .callout p { color: var(--muted); font-size:13.5px; margin-top:8px; line-height:1.6; }
+  .empty { color: var(--muted-2); font-size: 14px; margin-top: 40px; }
+</style>
+</head>
+<body>
+  <nav class="nav" id="nav">
+    <div class="ws">
+      <div class="logo">A</div>
+      <div><div class="name">Operation Atlas</div><div class="sub">1,309 documents</div></div>
+    </div>
+    <!-- items injected -->
+    <div id="navlist"></div>
+    <div class="spacer"></div>
+    <div class="rule"></div>
+    <div class="foot">
+      <div class="code-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg></div>
+      <div class="collapse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg>Collapse</div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="topbar"><span id="crumb">NARRATIVES</span></div>
+    <div class="content" id="content"></div>
+  </main>
+
+  <div class="popout" id="popout"></div>
+
+<script>
+const I = {
+  chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  narr:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  people:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>',
+  events:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 4V2M17 4V2"/>',
+  map:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  topics:'<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2Z"/>',
+  quotes:'<path d="M3 21c3 0 7-1 7-8V5H3v9h4M14 21c3 0 7-1 7-8V5h-7v9h4"/>',
+  deep:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  viz:'<path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/>',
+  entities:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M10 6h4M10 10h4M10 14h4"/>',
+  overview:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  docs:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/>',
+  media:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.6-3.6a2 2 0 0 0-2.8 0L6 20"/>',
+  struct:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  reports:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M8 13h2v5H8zM13 11h2v7h-2z"/>',
+};
+const svg = (p, cls='ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${p}</svg>`;
+
+// each ASSET is a first-class sidebar entry with its own version callout
+const assets = [
+  { id:'narratives', name:'Narratives',   icon:'narr',   versions:[{v:'v3',d:'Jul 21'},{v:'v2',d:'Jul 18'},{v:'v1',d:'Jul 15'}] },
+  { id:'people',     name:'People & Orgs', icon:'people', versions:[{v:'v1',d:'Jul 19'}] },
+  { id:'events',     name:'Events',        icon:'events', versions:[{v:'v2',d:'Jul 20'},{v:'v1',d:'Jul 16'}] },
+  { id:'map',        name:'Map',           icon:'map',    versions:[{v:'v1',d:'Jul 17'}] },
+  { id:'topics',     name:'Topics',        icon:'topics', alpha:true, versions:[{v:'v1',d:'Jul 18'}] },
+  { id:'quotes',     name:'Quotes',        icon:'quotes', alpha:true, versions:[{v:'v1',d:'Jul 18'}] },
+  { id:'deep',       name:'Deep Research', icon:'deep',   alpha:true, versions:[{v:'v2',d:'Jul 21'},{v:'v1',d:'Jul 20'}] },
+  { id:'viz',        name:'Custom Viz',    icon:'viz',    versions:[{v:'v1',d:'Jul 15'}] },
+];
+const views = [
+  { id:'overview', name:'Overview', icon:'overview' },
+  { id:'documents', name:'Documents', icon:'docs' },
+  { id:'media', name:'Media', icon:'media' },
+  { id:'structured', name:'Structured Data', icon:'struct' },
+  { id:'reports', name:'Reports', icon:'reports' },
+];
+const state = { active:'narratives', curVer:{} };
+assets.forEach(a => state.curVer[a.id] = a.versions[0].v);
+
+function navRow(item, isAsset){
+  const active = state.active===item.id ? ' active' : '';
+  let right = '';
+  if (isAsset) {
+    const cur = state.curVer[item.id];
+    const badge = item.alpha ? '<span class="alpha">Alpha</span>'
+                             : `<span class="vpill">${cur}</span>`;
+    const caret = item.versions.length>1
+      ? `<span class="caret" data-caret="${item.id}">${svg('<path d="m6 9 6 6 6-6"/>','caret')}</span>` : '';
+    right = badge + caret;
+  }
+  return `<div class="nav-item${active}" data-id="${item.id}" data-asset="${isAsset?1:0}">
+    ${svg(I[item.icon])}<span class="grow">${item.name}</span>${right}</div>`;
+}
+
+function renderNav(){
+  const list = document.getElementById('navlist');
+  let h = navRow({id:'chat', name:'Chat', icon:'chat'}, false);
+  h += `<div class="section-label">ASSETS</div>`;
+  h += assets.map(a => navRow(a, true)).join('');
+  h += navRow({id:'entities', name:'Entities', icon:'entities'}, false);
+  h += `<div class="section-label">VIEWS</div>`;
+  h += views.map(v => navRow(v, false)).join('');
+  list.innerHTML = h;
+}
+
+function typeBody(a){
+  const cur = state.curVer[a.id];
+  switch(a.id){
+    case 'people': return `<div class="chips">
+      ${['Maria Voss','Atlas Logistics','D. Okoro','Helios Group','R. Castellanos','Meridian Bank']
+        .map(n=>`<span class="chip"><span class="av">${n[0]}</span>${n}</span>`).join('')}
+      </div><div class="callout"><div class="k">Why it's separate</div>
+      <p>People &amp; Orgs is its own asset — it has version <b>${cur}</b> and its own generate history, independent of Narratives or Events.</p></div>`;
+    case 'events': return `<div class="events">
+      ${[['JUL 21','Shipment rerouted through Meridian corridor'],
+         ['JUL 18','Voss named in three new filings'],
+         ['JUL 12','Helios Group registers shell entity'],
+         ['JUL 04','First customs anomaly flagged']]
+        .map(e=>`<div class="ev"><div class="d">${e[0]}</div><div class="h">${e[1]}</div></div>`).join('')}
+      </div>`;
+    case 'map': return `<div class="mapbox"></div>
+      <div class="callout"><div class="k">Map asset</div>
+      <p>Geospatial view generated from 1,309 documents. Regenerating produces a new version without leaving this panel.</p></div>`;
+    default: return `<div class="skl" style="width:96%"></div>
+      <div class="skl" style="width:90%"></div><div class="skl" style="width:93%"></div>
+      <div class="skl" style="width:70%"></div>
+      <div class="skl t"></div>
+      <div class="skl" style="width:88%"></div><div class="skl" style="width:94%"></div>
+      <div class="skl" style="width:62%"></div>
+      <div class="callout"><div class="k">One asset, many versions</div>
+      <p>${a.name} lives directly in the sidebar — no “Insights” tab, no second column. The <b>${cur}</b> pill and its ▾ popout let you jump between generated versions right from the row.</p></div>`;
+  }
+}
+
+function renderMain(){
+  const a = assets.find(x=>x.id===state.active);
+  const content = document.getElementById('content');
+  const crumb = document.getElementById('crumb');
+  if (!a){
+    const v = views.find(x=>x.id===state.active) || {name:'Chat'};
+    crumb.textContent = v.name.toUpperCase();
+    content.innerHTML = `<div class="doc-head"><h1>${v.name}</h1></div>
+      <div class="empty">— ${v.name} view —</div>`;
+    return;
+  }
+  const cur = state.curVer[a.id];
+  crumb.textContent = a.name.toUpperCase();
+  content.innerHTML = `
+    <div class="doc-head">${svg(I[a.icon],'hico')}<h1>${a.name}</h1>
+      <div class="verbox" data-verbox="${a.id}">${cur}${svg('<path d="m6 9 6 6 6-6"/>')}</div>
+    </div>
+    <div class="meta">Generated from 1,309 documents · ${a.alpha?'<b style="color:#e2b483">Alpha</b> · ':''}version ${cur}</div>
+    ${typeBody(a)}`;
+}
+
+function openPopout(assetId, anchorEl){
+  const a = assets.find(x=>x.id===assetId);
+  const po = document.getElementById('popout');
+  const cur = state.curVer[assetId];
+  let h = `<div class="ph">${a.name} versions</div>`;
+  h += a.versions.map(ver=>`<div class="vrow ${ver.v===cur?'cur':''}" data-pick="${assetId}|${ver.v}">
+      <span class="dot ${ver.v===cur?'':'mut'}"></span>${ver.v}${ver.v===cur?' · current':''}<span class="dt">${ver.d}</span></div>`).join('');
+  h += `<div class="vrow new" data-newver="${assetId}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Generate new version</div>`;
+  po.innerHTML = h;
+  po.classList.add('open');
+  const r = anchorEl.getBoundingClientRect();
+  po.style.left = Math.min(r.left, window.innerWidth-232) + 'px';
+  po.style.top  = (r.bottom + 6) + 'px';
+  po.dataset.owner = assetId;
+}
+function closePopout(){ document.getElementById('popout').classList.remove('open'); }
+
+document.addEventListener('click', (e)=>{
+  const caret = e.target.closest('[data-caret]');
+  const verbox = e.target.closest('[data-verbox]');
+  const item = e.target.closest('.nav-item');
+  const pick = e.target.closest('[data-pick]');
+  const newver = e.target.closest('[data-newver]');
+  const po = document.getElementById('popout');
+
+  if (pick){
+    const [id,v] = pick.dataset.pick.split('|');
+    state.curVer[id]=v; state.active=id;
+    closePopout(); renderNav(); renderMain(); return;
+  }
+  if (newver){
+    const id = newver.dataset.newver; const a = assets.find(x=>x.id===id);
+    const n = 'v'+(a.versions.length+1);
+    a.versions.unshift({v:n, d:'just now'}); state.curVer[id]=n; state.active=id;
+    closePopout(); renderNav(); renderMain(); return;
+  }
+  if (caret){ e.stopPropagation();
+    const id = caret.dataset.caret;
+    if (po.classList.contains('open') && po.dataset.owner===id){ closePopout(); }
+    else { openPopout(id, caret); }
+    return;
+  }
+  if (verbox){ openPopout(verbox.dataset.verbox, verbox); return; }
+  if (item){ state.active = item.dataset.id; closePopout(); renderNav(); renderMain(); return; }
+  if (!e.target.closest('#popout')) closePopout();
+});
+
+renderNav(); renderMain();
+</script>
+</body>
+</html>
